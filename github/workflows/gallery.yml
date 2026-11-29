@@ -1,0 +1,37 @@
+name: build-gallery
+on:
+  push:
+    paths: ['thumbs/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: make gallery.json
+        run: |
+          python3 - <<'EOF'
+          import subprocess, json, glob, os
+          exts = ('.png', '.jpg', '.jpeg', '.webp', '.gif')
+          items = []
+          for p in glob.glob('thumbs/*/*'):
+              if not p.lower().endswith(exts):
+                  continue
+              t = subprocess.check_output(['git', 'log', '-1', '--format=%ct', '--', p]).decode().strip()
+              items.append({'src': p, 'cat': os.path.basename(os.path.dirname(p)), 'ts': int(t or 0)})
+          items.sort(key=lambda x: x['src'], reverse=True)
+          items.sort(key=lambda x: x['ts'], reverse=True)
+          with open('gallery.json', 'w', encoding='utf-8') as f:
+              json.dump(items, f, ensure_ascii=False)
+          EOF
+      - name: commit gallery.json
+        run: |
+          git config user.name "gallery-bot"
+          git config user.email "gallery-bot@users.noreply.github.com"
+          git add gallery.json
+          git commit -m "update gallery" || exit 0
+          git push
