@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작업 포트폴리오</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{--bg:#FAFAF8;--ink:#1A1D24;--mute:#6B7280;--line:#E4E6EB;--accent:#3B6FD8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:36px 20px 56px}
+h1{font-size:clamp(24px,4vw,34px);font-weight:800;letter-spacing:-.025em;line-height:1.25;margin:0 0 6px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 24px}
+.tabs{display:flex;gap:22px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tab{font:inherit;font-size:15px;color:var(--mute);background:none;border:0;border-bottom:2px solid transparent;padding:8px 0 10px;margin-bottom:-1px;cursor:pointer}
+.tab.on{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{border:0;padding:0;background:var(--line);border-radius:12px;overflow:hidden;cursor:zoom-in;aspect-ratio:16/9}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.msg{grid-column:1/-1;color:var(--mute);font-size:14px;padding:36px 0;text-align:center}
+.lb{position:fixed;inset:0;background:rgba(10,12,16,.85);display:none;align-items:center;justify-content:center;padding:20px;z-index:10;cursor:zoom-out}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+const TITLE="보고 싶은 작업을 골라보세요";
+const SUB="새로 올린 작업이 맨 앞에 보여요. 이미지를 누르면 크게 볼 수 있어요.";
+const $=s=>document.querySelector(s);
+const embedded=window.parent!==window;
+let all=[],cur=[],cat="전체";
+$("#title").textContent=TITLE;
+$("#sub").textContent=SUB;
+function drawTabs(){
+  const cats=["전체",...new Set(all.map(i=>i.cat))];
+  $("#tabs").innerHTML=cats.map(c=>'<button class="tab'+(c===cat?' on':'')+'" data-c="'+c+'">'+c+'</button>').join("");
+}
+function drawGrid(){
+  cur=cat==="전체"?all:all.filter(i=>i.cat===cat);
+  $("#grid").innerHTML=cur.length
+    ?cur.map((i,n)=>'<button class="card" data-n="'+n+'"><img src="'+encodeURI(i.src)+'" loading="lazy" alt=""></button>').join("")
+    :'<div class="msg">아직 올린 작업이 없어요. thumbs 폴더에 이미지를 올려주세요.</div>';
+}
+$("#tabs").addEventListener("click",e=>{
+  const t=e.target.closest("[data-c]");
+  if(!t)return;
+  cat=t.dataset.c;drawTabs();drawGrid();
+});
+$("#grid").addEventListener("click",e=>{
+  const c=e.target.closest("[data-n]");
+  if(!c)return;
+  const src=encodeURI(cur[+c.dataset.n].src);
+  if(embedded){window.open(src,"_blank");return}
+  $("#lb img").src=src;$("#lb").classList.add("on");
+});
+$("#lb").addEventListener("click",()=>$("#lb").classList.remove("on"));
+addEventListener("keydown",e=>{if(e.key==="Escape")$("#lb").classList.remove("on")});
+if(embedded){
+  const post=()=>parent.postMessage({type:"gallery-height",h:document.documentElement.scrollHeight},"*");
+  new ResizeObserver(post).observe(document.body);
+}
+fetch("gallery.json?v="+Date.now())
+  .then(r=>{if(!r.ok)throw new Error("no list");return r.json()})
+  .then(d=>{all=d;drawTabs();drawGrid()})
+  .catch(()=>{$("#grid").innerHTML='<div class="msg">목록을 불러오지 못했어요. thumbs 폴더에 이미지를 올린 뒤 1~2분 기다려주세요.</div>'});
+</script>
+</body>
+</html>
