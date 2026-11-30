@@ -33,22 +33,26 @@ h1:empty,.sub:empty{display:none}
 :root[data-tabs=segment] .tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 10px -2px rgba(0,0,0,.14)}
 
 /* 갤러리 */
-.stage{position:relative;background:var(--stage);padding:var(--stagePad);border-radius:calc(var(--radius) + 4px)}
+.stage,#price{position:relative;background:var(--stage);padding:var(--stagePad);border-radius:calc(var(--radius) + 10px)}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 14px}
+.gt{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+.gn{font-size:12.5px;color:var(--mute);text-align:right}
+.gh[hidden]{display:none}
 .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 :root[data-layout=flow] .grid{display:flex;flex-direction:column;gap:0}
-.lane{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:18px 0 26px;margin:-8px 0 -10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.lane{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:14px 0 20px;margin:-6px 0 -8px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
 .lane::-webkit-scrollbar{display:none}
-:root[data-layout=flow] .card{flex:0 0 min(300px,64%)}
+:root[data-layout=flow] .card{flex:0 0 min(220px,52%)}
 :root[data-layout=masonry] .grid{display:block;columns:3 210px;column-gap:14px}
 :root[data-layout=masonry] .card{display:block;width:100%;margin:0 0 14px;break-inside:avoid;aspect-ratio:auto}
 :root[data-layout=masonry] .card img{height:auto}
-.card{position:relative;border:var(--border) solid var(--cardLine);padding:0;background:var(--panel);border-radius:var(--radius);overflow:hidden;cursor:zoom-in;aspect-ratio:var(--ratio);box-shadow:var(--shadow);transform:perspective(900px) translateY(var(--ty,0px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out,box-shadow .25s ease}
+.card{position:relative;border:var(--border) solid var(--cardLine);padding:0;background:var(--panel);border-radius:var(--radius);overflow:hidden;cursor:pointer;aspect-ratio:var(--ratio);box-shadow:var(--shadow);transform:perspective(900px) translateY(var(--ty,0px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out,box-shadow .25s ease}
 .card img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
 .card::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.26),transparent 58%)}
 .card::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0;transition:opacity .25s ease}
 .card.sel{--ty:-8px;--sc:1.04;z-index:4;box-shadow:0 24px 40px -14px rgba(0,0,0,.55)}
 .card.sel::before{opacity:1}
-@media (hover:hover){.stage.dim .card:not(.sel)::after{opacity:.5}}
+@media (hover:hover){.stage.dim .card:not(.sel)::after,.lane.dim .card:not(.sel)::after{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
 .msg{grid-column:1/-1;width:100%;color:var(--mute);font-size:14px;padding:36px 0;text-align:center}
 
@@ -124,9 +128,10 @@ h1:empty,.sub:empty{display:none}
 /* 팝업 */
 .lb{position:fixed;inset:0;background:rgba(8,10,14,.86);display:none;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px 20px;z-index:10;outline:none}
 .lb.on{display:flex}
+.lb.emb{inset:auto;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%)}
 .lbx{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;cursor:pointer}
 .lbf{display:flex;flex-direction:column;align-items:center;max-width:100%;flex:1 1 auto;min-height:0;justify-content:center}
-.lbf img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;border-radius:14px;box-shadow:0 40px 90px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);transition:transform .15s ease-out;user-select:none}
+.lbf img{max-width:100%;max-height:calc(var(--vh,100vh) - 190px);object-fit:contain;border-radius:14px;box-shadow:0 40px 90px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);transition:transform .15s ease-out;user-select:none}
 .lbc{margin-top:16px;color:#fff;font-size:14px;font-weight:600;text-align:center;max-width:90%}
 .lbk{margin-top:2px;color:rgba(255,255,255,.78);font-size:13px;text-align:center}
 .lbk:empty{display:none}
@@ -141,8 +146,11 @@ h1:empty,.sub:empty{display:none}
 <div class="wrap">
   <h1 id="title"></h1>
   <p class="sub" id="sub"></p>
-  <div class="tabs" id="tabs"></div>
-  <div class="stage"><div class="grid" id="grid"></div></div>
+  <section class="stage">
+    <div class="gh" id="gh"><h2 class="gt" id="gt"></h2><span class="gn" id="gn"></span></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+  </section>
   <section class="sec" id="price" hidden>
     <h2>가격 계산</h2>
     <p class="sub" id="priceNote"></p>
@@ -166,8 +174,8 @@ let lanes=[],raf=0,last=0,vis=true,drag=null,moved=false,sel=null,selT=0;
 
 /* ---- 디자인 프리셋: 값을 고치거나 config.json의 theme에서 덮어써요 ---- */
 const PRESETS={
-  white:{bg:"#FFFFFF",panel:"#FFFFFF",ctl:"#FFFFFF",ink:"#0B1220",mute:"#475569",line:"#EEF2F8",edge:"#E6ECF5",accent:"#2563EB",onAccent:"#FFFFFF",active:"#0B1220",onActive:"#FFFFFF",stage:"transparent",stagePad:0,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
-  dark:{bg:"#0A0E15",panel:"#121A27",ctl:"#1C2636",ink:"#F4F7FC",mute:"#A8B5CA",line:"#1F2A3B",edge:"#2A3750",accent:"#5B9BFF",onAccent:"#0A0E15",active:"#F4F7FC",onActive:"#0A0E15",stage:"transparent",stagePad:0,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"}
+  white:{bg:"#FFFFFF",panel:"#FFFFFF",ctl:"#FFFFFF",ink:"#0B1220",mute:"#475569",line:"#E6ECF5",edge:"#E6ECF5",accent:"#2563EB",onAccent:"#FFFFFF",active:"#0B1220",onActive:"#FFFFFF",stage:"#F1F5FB",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
+  dark:{bg:"#0A0E15",panel:"#172131",ctl:"#202C40",ink:"#F4F7FC",mute:"#A8B5CA",line:"#26324A",edge:"#2A3750",accent:"#5B9BFF",onAccent:"#0A0E15",active:"#F4F7FC",onActive:"#0A0E15",stage:"#101827",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"}
 };
 function applyTheme(t){
   const th=Object.assign({},PRESETS[t&&t.preset]||PRESETS.white,t||{}),r=document.documentElement;
@@ -209,9 +217,10 @@ function nameOf(i){
 }
 
 /* ---- 갤러리: 위·아래 두 줄이 서로 반대 방향으로 흘러요 ---- */
+const catLabel=c=>(CFG&&CFG.categoryLabels&&CFG.categoryLabels[c])||c;
 function drawTabs(){
   const cats=["전체",...new Set(all.map(i=>i.cat))];
-  $("#tabs").innerHTML=cats.map(c=>'<button class="tab'+(c===cat?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join("");
+  $("#tabs").innerHTML=cats.map(c=>'<button class="tab'+(c===cat?' on':'')+'" data-c="'+esc(c)+'">'+esc(catLabel(c))+'</button>').join("");
 }
 function cardsHTML(idx,hid){
   return idx.map(n=>'<button class="card" data-n="'+n+'"'+(hid?' tabindex="-1" aria-hidden="true"':' aria-label="'+esc(nameOf(cur[n]))+'"')+'><img src="'+U(cur[n].src)+'" loading="lazy" draggable="false" alt=""></button>').join("");
@@ -223,7 +232,7 @@ function drawGrid(){
   if(!cur.length){g.innerHTML='<div class="msg">아직 올린 작업이 없어요. thumbs 폴더에 이미지를 올려주세요.</div>';return}
   const idx=cur.map((_,n)=>n);
   if(document.documentElement.dataset.layout!=="flow"){g.innerHTML=cardsHTML(idx,false);return}
-  const groups=[idx.filter((_,k)=>k%2===0),idx.filter((_,k)=>k%2===1)].filter(a=>a.length);
+  const groups=[0,1,2].map(r=>idx.filter((_,k)=>k%3===r)).filter(a=>a.length);
   g.innerHTML=groups.map(()=>'<div class="lane"></div>').join("");
   const ls=[...g.children];
   ls[0].innerHTML=cardsHTML(groups[0],false);
@@ -235,7 +244,7 @@ function drawGrid(){
     ls[k].innerHTML=cardsHTML(one,true)+cardsHTML(gi,false)+cardsHTML(one.slice(gi.length),true)+cardsHTML(one,true);
     const L=ls[k].children[one.length].offsetLeft-ls[k].children[0].offsetLeft;
     ls[k].scrollLeft=L;
-    lanes.push({el:ls[k],pos:L,L:L,dir:k%2?-1:1,mul:k%2?.88:1,hold:false,t:0});
+    lanes.push({el:ls[k],pos:L,L:L,dir:k%2?-1:1,mul:[1,.88,.94][k],hold:false,t:0});
   });
   last=0;raf=requestAnimationFrame(tick);
 }
@@ -256,7 +265,10 @@ function setSel(c){
   if(sel&&sel!==c){["--rx","--ry","--gx","--gy"].forEach(p=>sel.style.removeProperty(p));sel.classList.remove("sel")}
   sel=c;
   if(c)c.classList.add("sel");
-  $(".stage").classList.toggle("dim",!!c);
+  const lane=c&&c.closest(".lane");
+  document.querySelectorAll(".lane.dim").forEach(l=>{if(l!==lane)l.classList.remove("dim")});
+  if(lane)lane.classList.add("dim");
+  $(".stage").classList.toggle("dim",!!c&&!lane);
   lanes.forEach(ln=>{ln.hold=!!c&&ln.el.contains(c)});
 }
 const gridEl=$("#grid");
@@ -326,14 +338,43 @@ if(embedded){
 /* ---- 팝업(미리보기): 위치 이동, 화살표, 번호 ---- */
 let lbI=[],lbN=0;
 function openImg(n){
-  const items=cur.map(i=>({src:U(i.src),name:nameOf(i),cat:i.cat||""}));
-  if(embedded&&!demo){
+  const items=cur.map(i=>({src:U(i.src),name:nameOf(i),cat:catLabel(i.cat)}));
+  if(embedded&&!demo&&parentReady){
     const abs=items.map(i=>({src:new URL(i.src,location.href).href,name:i.name,cat:i.cat}));
-    if(parentReady)parent.postMessage({type:"gallery-open",index:n,items:abs},"*");
-    else window.open(abs[n].src,"_blank");
+    parent.postMessage({type:"gallery-open",index:n,items:abs},"*");
     return;
   }
-  lbI=items;$("#lb").classList.add("on");lbShow(n);$("#lb").focus();
+  lbI=items;
+  $("#lb").classList.toggle("emb",embedded);
+  $("#lb").classList.add("on");
+  lbShow(n);
+  $("#lb").focus({preventScroll:true});
+}
+if(embedded){
+  const vis=new Map();
+  let io=null,vs=null;
+  const apply=es=>{
+    es.forEach(e=>vis.set(e.target,e.isIntersecting?e.intersectionRect:null));
+    let t=1e9,bm=-1;
+    vis.forEach(r=>{if(r&&r.height>0){t=Math.min(t,r.top);bm=Math.max(bm,r.bottom)}});
+    if(bm>0){const st=document.documentElement.style;st.setProperty("--vt",t+"px");st.setProperty("--vh",(bm-t)+"px")}
+  };
+  const build=()=>{
+    if(io)io.disconnect();
+    if(vs)vs.remove();
+    vis.clear();
+    document.body.style.position="relative";
+    vs=document.createElement("div");
+    vs.setAttribute("aria-hidden","true");
+    vs.style.cssText="position:absolute;left:0;top:0;bottom:0;width:1px;display:flex;flex-direction:column;opacity:0;pointer-events:none";
+    const n=Math.ceil(document.body.scrollHeight/20)+2;
+    io=new IntersectionObserver(apply,{threshold:[0,.25,.5,.75,1]});
+    for(let i=0;i<n;i++){const d=document.createElement("div");d.style.cssText="flex:0 0 20px;width:1px";vs.appendChild(d);io.observe(d)}
+    document.body.appendChild(vs);
+  };
+  build();
+  let lastH=document.body.scrollHeight;
+  new ResizeObserver(()=>{const h=document.body.scrollHeight;if(Math.abs(h-lastH)>40){lastH=h;build()}}).observe(document.body);
 }
 function lbShow(n){
   lbN=(n+lbI.length)%lbI.length;
@@ -397,7 +438,7 @@ function countTo(n){
 const btnsHTML=()=>'<button class="btn" type="button" data-act="copy">견적 복사</button>'+(askOK()?'<a class="go" href="'+esc(CFG.contactUrl)+'" target="_blank" rel="noopener"><span>문의하러 가기</span><i aria-hidden="true">→</i></a>':"");
 const noteHTML=()=>'<p id="copyMsg" role="status"></p><textarea id="qbox" rows="9" readonly hidden aria-label="문의 문구"></textarea>';
 const chipsHTML=c=>c.add.map((o,i)=>'<button class="chip'+(ad.has(i)?' on':'')+'" type="button" data-act="add" data-i="'+i+'" aria-pressed="'+ad.has(i)+'"><span>'+esc(o[0])+'</span><b>+'+won(o[1])+'</b></button>').join("");
-const catTabs=()=>'<div class="tabs">'+CFG.price.categories.map((x,i)=>'<button class="tab'+(i===pc?' on':'')+'" type="button" data-act="cat" data-i="'+i+'">'+esc(x.name)+'</button>').join("")+'</div>';
+const catTabs=()=>CFG.price.categories.length<2?'':'<div class="tabs">'+CFG.price.categories.map((x,i)=>'<button class="tab'+(i===pc?' on':'')+'" type="button" data-act="cat" data-i="'+i+'">'+esc(x.name)+'</button>').join("")+'</div>';
 function stripHTML(){
   const cs=CFG.price.categories,c=cat0();
   return '<div class="st"><div class="st-col"><label class="lbl" for="sel_cat">작업</label><select id="sel_cat" data-act="catsel">'+cs.map((x,i)=>'<option value="'+i+'"'+(i===pc?' selected':'')+'>'+esc(x.name)+'</option>').join("")+'</select></div>'
@@ -510,16 +551,17 @@ function tile(i,h){
   const s='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="'+h+'"><rect width="640" height="'+h+'" fill="'+c+'"/><circle cx="'+(120+(i*37)%380)+'" cy="'+(h/2)+'" r="'+(h/4)+'" fill="rgba(0,0,0,.08)"/><text x="320" y="'+(h/2+8)+'" text-anchor="middle" font-size="24" font-family="sans-serif" fill="#333">SAMPLE '+(i+1)+'</text></svg>';
   return"data:image/svg+xml,"+encodeURIComponent(s);
 }
-const DEMO_G=[360,420,300,480,360,330,450,360,390,300,420,360].map((h,i)=>({src:tile(i,h),name:"샘플 작품 "+(i+1),cat:["유튜브 썸네일","로고","포스터"][i%3],ts:100-i}));
+const DEMO_G=[360,420,300,480,360,330,450,360,390,300,420,360].map((h,i)=>({src:tile(i,h),name:"샘플 작품 "+(i+1),cat:"유튜브 썸네일",ts:100-i}));
 const DEMO_C={artist:"작가명",contactUrl:"",price:{note:"아래 금액과 항목은 예시예요.",categories:[
-  {name:"일러스트",base:[["라이트 · 단순 채색",12000],["스탠다드 · 풀 채색",22000],["프리미엄 · 배경 포함",36000]],add:[["급행 진행",8000],["원본 파일 전달",5000],["상업적 이용",15000]]},
-  {name:"로고",base:[["심플형",30000],["브랜드형",60000]],add:[["변형 1종",10000]]}]}};
+  {name:"유튜브 썸네일",base:[["기본 썸네일.ver",25000],["고퀄리티/커버곡.ver",35000],["3종류 시안.ver",50000]],add:[["1일 내 빠른 마감",10000],["PSD 파일 제공",8000]]}]}};
 function settle(){document.body.classList.remove("pending")}
 function boot(g,c,th){
   all=g||[];CFG=c;
   applyTheme(th);
   $("#title").textContent=(c&&c.title)||"";
   $("#sub").textContent=(c&&c.sub)||"";
+  const lt=c&&c.listTitle!==undefined?c.listTitle:"작업 목록",lh=c&&c.listHint!==undefined?c.listHint:"*썸네일 클릭 시 확대";
+  $("#gt").textContent=lt;$("#gn").textContent=lh;$("#gh").hidden=!lt&&!lh;
   drawTabs();drawGrid();
   if(c)initPrice();
   settle();
