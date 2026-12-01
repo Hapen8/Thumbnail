@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  # true로 바꾸면 PNG·JPG 원본도 저장소에 남겨요(용량이 빠르게 늘어요)
+  KEEP_ORIGINALS: 'false'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,26 +15,90 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: make gallery.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install pillow
+        run: pip install pillow
+      - name: convert images to webp and make gallery.json
         run: |
           python3 - <<'EOF'
-          import subprocess, json, glob, os
-          exts = ('.png', '.jpg', '.jpeg', '.webp', '.gif')
-          items = []
-          for p in glob.glob('thumbs/*/*'):
-              if not p.lower().endswith(exts):
+          import os, glob, json, subprocess, time
+          from PIL import Image, ImageOps
+
+          KEEP = os.environ.get('KEEP_ORIGINALS', 'false').lower() == 'true'
+          FULL_W, THUMB_W = 1280, 480
+          RASTER = ('.png', '.jpg', '.jpeg')
+          SHOWN = ('.webp', '.png', '.jpg', '.jpeg', '.gif')
+          META = 'thumbs/_meta.json'
+
+          def git_ts(path):
+              t = subprocess.run(['git', 'log', '-1', '--format=%ct', '--', path], capture_output=True, text=True).stdout.strip()
+              return int(t) if t else 0
+
+          def small_of(p):
+              parts = p.split('/')
+              return '/'.join([parts[0], '_s'] + parts[1:])
+
+          def save_webp(im, path, width, quality):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              if im.width > width:
+                  im = im.resize((width, max(1, round(im.height * width / im.width))), Image.LANCZOS)
+              im.save(path, 'WEBP', quality=quality, method=4)
+
+          def load(p):
+              im = ImageOps.exif_transpose(Image.open(p))
+              alpha = 'A' in im.getbands() or (im.mode == 'P' and 'transparency' in im.info)
+              return im.convert('RGBA' if alpha else 'RGB')
+
+          meta = json.load(open(META, encoding='utf-8')) if os.path.exists(META) else {}
+
+          for p in sorted(glob.glob('thumbs/*/*')):
+              if not os.path.isfile(p) or os.path.basename(os.path.dirname(p)).startswith('_'):
                   continue
-              t = subprocess.check_output(['git', 'log', '-1', '--format=%ct', '--', p]).decode().strip()
-              items.append({'src': p, 'cat': os.path.basename(os.path.dirname(p)), 'ts': int(t or 0)})
+              base, ext = os.path.splitext(p)
+              ext = ext.lower()
+              if ext in RASTER:
+                  out = base + '.webp'
+                  if KEEP and os.path.exists(out):
+                      continue
+                  ts = git_ts(p) or int(time.time())
+                  im = load(p)
+                  save_webp(im, out, FULL_W, 82)
+                  save_webp(im, small_of(out), THUMB_W, 78)
+                  meta[out] = ts
+                  if not KEEP:
+                      os.remove(p)
+                  print('converted:', p, '->', out)
+              elif ext == '.webp' and not os.path.exists(small_of(p)):
+                  save_webp(load(p), small_of(p), THUMB_W, 78)
+                  print('small copy:', p)
+
+          items = []
+          for p in sorted(glob.glob('thumbs/*/*')):
+              cat = os.path.basename(os.path.dirname(p))
+              ext = os.path.splitext(p)[1].lower()
+              if not os.path.isfile(p) or cat.startswith('_') or ext not in SHOWN:
+                  continue
+              if ext != '.webp' and os.path.exists(os.path.splitext(p)[0] + '.webp'):
+                  continue
+              item = {'src': p, 'cat': cat, 'ts': meta.get(p) or git_ts(p)}
+              if ext == '.webp' and os.path.exists(small_of(p)):
+                  item['thumb'] = small_of(p)
+              items.append(item)
           items.sort(key=lambda x: x['src'], reverse=True)
           items.sort(key=lambda x: x['ts'], reverse=True)
           with open('gallery.json', 'w', encoding='utf-8') as f:
               json.dump(items, f, ensure_ascii=False)
+          meta = {k: v for k, v in meta.items() if os.path.exists(k)}
+          with open(META, 'w', encoding='utf-8') as f:
+              json.dump(meta, f, ensure_ascii=False, indent=1)
+          print(len(items), 'images in gallery.json')
           EOF
-      - name: commit gallery.json
+      - name: commit
         run: |
           git config user.name "gallery-bot"
           git config user.email "gallery-bot@users.noreply.github.com"
-          git add gallery.json
+          git add -A thumbs gallery.json
           git commit -m "update gallery" || exit 0
           git push
