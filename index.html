@@ -6,7 +6,7 @@
 <title>작업 포트폴리오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
-:root{--bg:#FFFFFF;--panel:#FFFFFF;--ctl:#FFFFFF;--ink:#0B1220;--mute:#475569;--line:#EEF2F8;--edge:#E6ECF5;--accent:#2563EB;--onAccent:#FFFFFF;--active:#0B1220;--onActive:#FFFFFF;--stage:transparent;--stagePad:0px;--radius:22px;--border:1px;--ratio:16/9;--shc:#0B1220;--cardLine:var(--line);--btnLine:var(--edge);--shadow:none;--lift:none;--btnSh:none;--ctlSh:none;--track:color-mix(in srgb,var(--accent) 28%,var(--panel));--font:Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif}
+:root{--bg:#FFFFFF;--panel:#FFFFFF;--ctl:#FFFFFF;--ink:#0B1220;--mute:#475569;--line:#EEF2F8;--edge:#E6ECF5;--accent:#2563EB;--onAccent:#FFFFFF;--active:#0B1220;--onActive:#FFFFFF;--stage:transparent;--stagePad:0px;--radius:22px;--border:1px;--ratio:16/9;--shc:#0B1220;--fade:var(--bg);--cardLine:var(--line);--btnLine:var(--edge);--shadow:none;--lift:none;--btnSh:none;--ctlSh:none;--track:color-mix(in srgb,var(--accent) 28%,var(--panel));--font:Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif}
 :root[data-tone=dark]{--shc:#000}
 :root[data-cards=raised]{--cardLine:transparent;--shadow:0 1px 2px color-mix(in srgb,var(--shc) 8%,transparent),0 14px 30px -12px color-mix(in srgb,var(--shc) 30%,transparent);--lift:0 2px 4px color-mix(in srgb,var(--shc) 10%,transparent),0 24px 44px -14px color-mix(in srgb,var(--shc) 40%,transparent);--btnSh:0 1px 2px color-mix(in srgb,var(--shc) 10%,transparent),0 6px 14px -6px color-mix(in srgb,var(--shc) 26%,transparent);--ctlSh:0 1px 2px color-mix(in srgb,var(--shc) 8%,transparent),0 8px 18px -8px color-mix(in srgb,var(--shc) 26%,transparent)}
 :root[data-cards=sticker]{--btnLine:var(--ink);--cardLine:var(--ink);--shadow:4px 5px 0 var(--ink)}
@@ -40,7 +40,10 @@ h1:empty,.sub:empty{display:none}
 .gh[hidden]{display:none}
 .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 :root[data-layout=flow] .grid{display:flex;flex-direction:column;gap:0}
-.lane{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:14px 0 20px;margin:-6px 0 -8px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+:root[data-layout=flow] .grid::before,:root[data-layout=flow] .grid::after{content:"";position:absolute;top:0;bottom:0;width:7%;z-index:5;pointer-events:none}
+:root[data-layout=flow] .grid::before{left:0;background:linear-gradient(90deg,var(--fade),transparent)}
+:root[data-layout=flow] .grid::after{right:0;background:linear-gradient(270deg,var(--fade),transparent)}
+.lane{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:14px 0 20px;margin:-6px 0 -8px}
 .lane::-webkit-scrollbar{display:none}
 :root[data-layout=flow] .card{flex:0 0 min(220px,52%)}
 :root[data-layout=masonry] .grid{display:block;columns:3 210px;column-gap:14px}
@@ -200,6 +203,7 @@ function applyTheme(t){
   }
   const m=/^#([0-9a-f]{6})$/i.exec(th.bg||"");
   if(m){const v=parseInt(m[1],16);const dk=(0.2126*(v>>16&255)+0.7152*(v>>8&255)+0.0722*(v&255))<110;r.style.colorScheme=dk?"dark":"light";r.dataset.tone=dk?"dark":"light"}
+  r.style.setProperty("--fade",th.stage&&th.stage!=="transparent"?th.stage:th.bg);
   r.dataset.cards=th.cards;r.dataset.tabs=th.tabs;r.dataset.layout=th.layout;
   const ps=["strip","ladder","steps"].includes(th.priceStyle)?th.priceStyle:"strip";
   r.dataset.price=ps;
@@ -234,7 +238,7 @@ function drawTabs(){
   $("#tabs").innerHTML=cats.map(c=>'<button class="tab'+(c===cat?' on':'')+'" data-c="'+esc(c)+'">'+esc(catLabel(c))+'</button>').join("");
 }
 function cardsHTML(idx,hid){
-  return idx.map(n=>'<button class="card" data-n="'+n+'"'+(hid?' tabindex="-1" aria-hidden="true"':' aria-label="'+esc(nameOf(cur[n]))+'"')+'><img src="'+U(cur[n].src)+'" loading="lazy" draggable="false" alt=""></button>').join("");
+  return idx.map(n=>'<button class="card" data-n="'+n+'"'+(hid?' tabindex="-1" aria-hidden="true"':' aria-label="'+esc(nameOf(cur[n]))+'"')+'><img src="'+U(cur[n].thumb||cur[n].src)+'" loading="lazy" decoding="async" draggable="false" alt=""></button>').join("");
 }
 function drawGrid(){
   cancelAnimationFrame(raf);lanes=[];setSel(null);
