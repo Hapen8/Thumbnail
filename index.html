@@ -12,7 +12,7 @@
 :root[data-cards=sticker]{--btnLine:var(--ink);--cardLine:var(--ink);--shadow:4px 5px 0 var(--ink)}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.6}
+body{margin:0;background-color:var(--bg);background-image:var(--bgImg,none);background-repeat:no-repeat;background-size:100% 100%;background-attachment:fixed;color:var(--ink);font-family:var(--font);line-height:1.6}
 body.pending{opacity:0}
 .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 56px}
 h1{font-size:clamp(24px,4vw,34px);font-weight:800;letter-spacing:-.025em;line-height:1.25;margin:0 0 6px}
@@ -33,7 +33,11 @@ h1:empty,.sub:empty{display:none}
 :root[data-tabs=segment] .tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 10px -2px rgba(0,0,0,.14)}
 
 /* 갤러리 */
-.stage,#price{position:relative;background:var(--stage);padding:var(--stagePad);border-radius:calc(var(--radius) + 10px)}
+.stage,#price{position:relative;padding:var(--stagePad);border-radius:calc(var(--radius) + 10px)}
+.stage{background:var(--stage)}
+#price{background:var(--stage2,var(--stage))}
+.stage .gt,#price>h2{color:var(--sInk,var(--ink))}
+.stage .gn,#price>.sub{color:var(--sMute,var(--mute))}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 14px}
 .gt{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
 .gn{font-size:12.5px;color:var(--mute);text-align:right}
@@ -187,12 +191,20 @@ let lanes=[],raf=0,last=0,vis=true,drag=null,moved=false,sel=null,selT=0;
 /* ---- 디자인 프리셋: 값을 고치거나 config.json의 theme에서 덮어써요 ---- */
 const PRESETS={
   white:{bg:"#FFFFFF",panel:"#FFFFFF",ctl:"#FFFFFF",ink:"#0B1220",mute:"#475569",line:"#E6ECF5",edge:"#E6ECF5",accent:"#2563EB",onAccent:"#FFFFFF",active:"#0B1220",onActive:"#FFFFFF",stage:"#F1F5FB",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
+  aurora:{bg:"#070B1A",bgImg:"radial-gradient(900px 520px at 12% -8%,rgba(91,155,255,.38),transparent 62%),radial-gradient(820px 520px at 92% 0%,rgba(139,92,246,.32),transparent 58%),radial-gradient(700px 420px at 50% 105%,rgba(34,211,238,.20),transparent 60%)",panel:"#111A33",ctl:"#1B2750",ink:"#F5F8FF",mute:"#B8C5E6",line:"#26335E",edge:"#2F3E6E",accent:"#5BB4FF",onAccent:"#05101F",active:"#F5F8FF",onActive:"#070B1A",stage:"#0B1330",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
+  pastel:{bg:"#FFFFFF",bgImg:"linear-gradient(160deg,#E2EDFF 0%,#EFEAFF 50%,#FFE9F3 100%)",panel:"#F3F5FF",ctl:"#FFFFFF",ink:"#0E1330",mute:"#424D78",line:"#DDE3F6",edge:"#DDE3F6",accent:"#4F5BF5",onAccent:"#FFFFFF",active:"#0E1330",onActive:"#FFFFFF",stage:"#FFFFFF",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
+  bento:{bg:"#FFFFFF",panel:"#FFFFFF",ctl:"#FFFFFF",ink:"#0B0B0F",mute:"#4A5368",line:"#E5E8F0",edge:"#E5E8F0",accent:"#1F4BFF",onAccent:"#FFFFFF",active:"#0B0B0F",onActive:"#FFFFFF",stage:"#1B3FE6",stage2:"#0B0B0F",sInk:"#FFFFFF",sMute:"#EEF2FF",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
+  ink:{bg:"#FFFFFF",panel:"#FFFFFF",ctl:"#FFFFFF",ink:"#0B0F1A",mute:"#475569",line:"#E6ECF5",edge:"#E6ECF5",accent:"#2563EB",onAccent:"#FFFFFF",active:"#2563EB",onActive:"#FFFFFF",stage:"#0B0F1A",sInk:"#FFFFFF",sMute:"#B5C0D8",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"},
   dark:{bg:"#0A0E15",panel:"#172131",ctl:"#202C40",ink:"#F4F7FC",mute:"#A8B5CA",line:"#26324A",edge:"#2A3750",accent:"#5B9BFF",onAccent:"#0A0E15",active:"#F4F7FC",onActive:"#0A0E15",stage:"#101827",stagePad:24,radius:22,border:1,cards:"raised",tabs:"pill",layout:"flow",ratio:"16/9",speed:28,priceStyle:"ladder"}
 };
 function applyTheme(t){
   const th=Object.assign({},PRESETS[t&&t.preset]||PRESETS.white,t||{}),r=document.documentElement;
   if(th.layout==="slide")th.layout="flow";
   ["bg","panel","ctl","ink","mute","line","edge","accent","onAccent","active","onActive","stage"].forEach(k=>r.style.setProperty("--"+k,th[k]));
+  r.style.setProperty("--bgImg",th.bgImg||"none");
+  r.style.setProperty("--stage2",th.stage2||th.stage);
+  r.style.setProperty("--sInk",th.sInk||th.ink);
+  r.style.setProperty("--sMute",th.sMute||th.mute);
   r.style.setProperty("--stagePad",(+th.stagePad||0)+"px");
   r.style.setProperty("--radius",(+th.radius||0)+"px");
   r.style.setProperty("--border",(+th.border||0)+"px");
