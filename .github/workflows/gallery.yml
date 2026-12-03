@@ -23,14 +23,17 @@ jobs:
       - name: convert images to webp and make gallery.json
         run: |
           python3 - <<'EOF'
-          import os, glob, json, subprocess, time
+          import os, glob, json, shutil, subprocess, time
           from PIL import Image, ImageOps
 
           KEEP = os.environ.get('KEEP_ORIGINALS', 'false').lower() == 'true'
           FULL_W, THUMB_W = 1280, 480
           RASTER = ('.png', '.jpg', '.jpeg')
           SHOWN = ('.webp', '.png', '.jpg', '.jpeg', '.gif')
-          META = 'thumbs/_meta.json'
+          AUTO = 'gallery-auto'
+          META = AUTO + '/meta.json'
+          OLD_METAS = ('thumbs/_meta.json', '_auto/meta.json')
+          AUTO_NOTE = '이 폴더는 갤러리가 자동으로 만들어요(작은 이미지와 업로드 순서 기록). 지우지 마세요.\n'
 
           def git_ts(path):
               t = subprocess.run(['git', 'log', '-1', '--format=%ct', '--', path], capture_output=True, text=True).stdout.strip()
@@ -38,7 +41,7 @@ jobs:
 
           def small_of(p):
               parts = p.split('/')
-              return '/'.join([parts[0], '_s'] + parts[1:])
+              return '/'.join([AUTO, 'small'] + parts[1:])
 
           def save_webp(im, path, width, quality):
               os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -51,34 +54,52 @@ jobs:
               alpha = 'A' in im.getbands() or (im.mode == 'P' and 'transparency' in im.info)
               return im.convert('RGBA' if alpha else 'RGB')
 
-          meta = json.load(open(META, encoding='utf-8')) if os.path.exists(META) else {}
+          meta = {}
+          for mp in OLD_METAS + (META,):
+              if os.path.exists(mp):
+                  meta.update(json.load(open(mp, encoding='utf-8')))
+          for mp in OLD_METAS:
+              if os.path.exists(mp):
+                  os.remove(mp)
+          for old_dir in ('thumbs/_s', '_auto'):
+              if os.path.isdir(old_dir):
+                  shutil.rmtree(old_dir)
+          os.makedirs(AUTO, exist_ok=True)
+          with open(AUTO + '/README.txt', 'w', encoding='utf-8') as f:
+              f.write(AUTO_NOTE)
+          open('.nojekyll', 'a').close()
+          bad = set()
 
           for p in sorted(glob.glob('thumbs/*/*')):
               if not os.path.isfile(p) or os.path.basename(os.path.dirname(p)).startswith('_'):
                   continue
               base, ext = os.path.splitext(p)
               ext = ext.lower()
-              if ext in RASTER:
-                  out = base + '.webp'
-                  if KEEP and os.path.exists(out):
-                      continue
-                  ts = git_ts(p) or int(time.time())
-                  im = load(p)
-                  save_webp(im, out, FULL_W, 82)
-                  save_webp(im, small_of(out), THUMB_W, 78)
-                  meta[out] = ts
-                  if not KEEP:
-                      os.remove(p)
-                  print('converted:', p, '->', out)
-              elif ext == '.webp' and not os.path.exists(small_of(p)):
-                  save_webp(load(p), small_of(p), THUMB_W, 78)
-                  print('small copy:', p)
+              try:
+                  if ext in RASTER:
+                      out = base + '.webp'
+                      if KEEP and os.path.exists(out):
+                          continue
+                      ts = git_ts(p) or int(time.time())
+                      im = load(p)
+                      save_webp(im, out, FULL_W, 82)
+                      save_webp(im, small_of(out), THUMB_W, 78)
+                      meta[out] = ts
+                      if not KEEP:
+                          os.remove(p)
+                      print('converted:', p, '->', out)
+                  elif ext == '.webp' and not os.path.exists(small_of(p)):
+                      save_webp(load(p), small_of(p), THUMB_W, 78)
+                      print('small copy:', p)
+              except Exception as e:
+                  bad.add(p)
+                  print('::warning title=이미지를 열 수 없어 건너뛰었어요::' + p + ' (' + type(e).__name__ + '). 파일이 깨졌거나 이미지 형식이 아니에요. GitHub에서 이 파일을 삭제하거나 다시 올려주세요.')
 
           items = []
           for p in sorted(glob.glob('thumbs/*/*')):
               cat = os.path.basename(os.path.dirname(p))
               ext = os.path.splitext(p)[1].lower()
-              if not os.path.isfile(p) or cat.startswith('_') or ext not in SHOWN:
+              if not os.path.isfile(p) or cat.startswith('_') or ext not in SHOWN or p in bad:
                   continue
               if ext != '.webp' and os.path.exists(os.path.splitext(p)[0] + '.webp'):
                   continue
@@ -94,11 +115,13 @@ jobs:
           with open(META, 'w', encoding='utf-8') as f:
               json.dump(meta, f, ensure_ascii=False, indent=1)
           print(len(items), 'images in gallery.json')
+          if bad:
+              print('건너뛴 파일 %d개: %s' % (len(bad), ', '.join(sorted(bad))))
           EOF
       - name: commit
         run: |
           git config user.name "gallery-bot"
           git config user.email "gallery-bot@users.noreply.github.com"
-          git add -A thumbs gallery.json
+          git add -A
           git commit -m "update gallery" || exit 0
           git push
