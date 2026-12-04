@@ -47,18 +47,18 @@ h1:empty,.sub:empty{display:none}
 :root[data-layout=flow] .grid::before,:root[data-layout=flow] .grid::after{content:"";position:absolute;top:0;bottom:0;width:7%;z-index:5;pointer-events:none}
 :root[data-layout=flow] .grid::before{left:0;background:linear-gradient(90deg,var(--fade),transparent)}
 :root[data-layout=flow] .grid::after{right:0;background:linear-gradient(270deg,var(--fade),transparent)}
-.lane{position:relative;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:14px 0 20px;margin:-6px 0 -8px}
-.lane::-webkit-scrollbar{display:none}
-:root[data-layout=flow] .card{flex:0 0 min(220px,52%)}
+.lane{position:relative;overflow:clip;touch-action:pan-y;padding:16px 0 34px;margin:-8px 0 -24px}
+.track{display:flex;gap:14px;width:max-content;will-change:transform}
+:root[data-layout=flow] .card{flex:0 0 var(--cw,220px);width:var(--cw,220px)}
 :root[data-layout=masonry] .grid{display:block;columns:3 210px;column-gap:14px}
 :root[data-layout=masonry] .card{display:block;width:100%;margin:0 0 14px;break-inside:avoid;aspect-ratio:auto}
 :root[data-layout=masonry] .card img{height:auto}
-.card{position:relative;border:var(--border) solid var(--cardLine);padding:0;background:var(--panel);border-radius:var(--radius);overflow:hidden;cursor:pointer;aspect-ratio:var(--ratio);box-shadow:var(--shadow);transform:perspective(900px) translateY(var(--ty,0px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .2s ease-out,box-shadow .25s ease}
+.card{position:relative;border:var(--border) solid var(--cardLine);padding:0;background:var(--panel);border-radius:var(--radius);overflow:hidden;cursor:pointer;aspect-ratio:var(--ratio);box-shadow:var(--shadow);transform:none;transition:transform .2s ease-out,box-shadow .25s ease}
 .card.broken img{visibility:hidden}
 .card img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
 .card::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.26),transparent 58%)}
 .card::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0;transition:opacity .25s ease}
-.card.sel{--ty:-8px;--sc:1.04;z-index:4;box-shadow:0 24px 40px -14px rgba(0,0,0,.55)}
+.card.sel{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.04);z-index:4;box-shadow:0 24px 40px -14px rgba(0,0,0,.55)}
 .card.sel::before{opacity:1}
 @media (hover:hover){.stage.dim .card:not(.sel)::after,.lane.dim .card:not(.sel)::after{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
@@ -187,7 +187,7 @@ const embedded=window.parent!==window;
 if(embedded)document.documentElement.classList.add("emb");
 const demo=/[?&]demo=1/.test(location.search);
 let all=[],cur=[],cat="전체",CFG=null,SPEED=28,lastKey="",lastPS="",parentReady=false;
-let lanes=[],raf=0,last=0,vis=true,drag=null,moved=false,sel=null,selT=0;
+let lanes=[],vis=true,drag=null,moved=false,sel=null,selT=0;
 
 /* ---- 디자인 프리셋: 값을 고치거나 config.json의 theme에서 덮어써요 ---- */
 const PRESETS={
@@ -220,7 +220,8 @@ function applyTheme(t){
   r.dataset.cards=th.cards;r.dataset.tabs=th.tabs;r.dataset.layout=th.layout;
   const ps=["strip","ladder","steps"].includes(th.priceStyle)?th.priceStyle:"strip";
   r.dataset.price=ps;
-  SPEED=Math.max(0,+th.speed||0);
+  const sp0=SPEED;SPEED=Math.max(0,+th.speed||0);
+  if(sp0!==SPEED&&lanes.length)retime();
   const key=th.layout+"|"+th.ratio;
   if(key!==lastKey){lastKey=key;if(all.length)drawGrid()}
   if(ps!==lastPS){lastPS=ps;if(CFG&&CFG.price)renderPrice()}
@@ -254,41 +255,49 @@ function cardsHTML(idx,hid){
   return idx.map(n=>'<button class="card" data-n="'+n+'"'+(hid?' tabindex="-1" aria-hidden="true"':' aria-label="'+esc(nameOf(cur[n]))+'"')+'><img src="'+U(cur[n].thumb||cur[n].src)+'" loading="lazy" decoding="async" draggable="false" alt=""></button>').join("");
 }
 function drawGrid(){
-  cancelAnimationFrame(raf);lanes=[];setSel(null);
+  lanes.forEach(l=>{if(l.anim)l.anim.cancel()});lanes=[];setSel(null);
   cur=cat==="전체"?all:all.filter(i=>i.cat===cat);
   const g=$("#grid");
   if(!cur.length){g.innerHTML='<div class="msg">아직 올린 작업이 없어요. thumbs 폴더에 이미지를 올려주세요.</div>';return}
   const idx=cur.map((_,n)=>n);
   if(document.documentElement.dataset.layout!=="flow"){g.innerHTML=cardsHTML(idx,false);return}
+  const cw=Math.min(220,Math.round(g.clientWidth*.52))||220,w=cw+14;
+  g.style.setProperty("--cw",cw+"px");
   const groups=[0,1,2].map(r=>idx.filter((_,k)=>k%3===r)).filter(a=>a.length);
-  g.innerHTML=groups.map(()=>'<div class="lane"></div>').join("");
-  const ls=[...g.children];
-  ls[0].innerHTML=cardsHTML(groups[0],false);
-  const w=ls[0].firstElementChild.getBoundingClientRect().width+14;
-  groups.forEach((gi,k)=>{
-    const reps=Math.max(1,Math.ceil(ls[k].clientWidth*1.5/(w*gi.length)));
+  g.innerHTML=groups.map(()=>'<div class="lane"><div class="track"></div></div>').join("");
+  [...g.children].forEach((lane,k)=>{
+    const gi=groups[k],track=lane.firstElementChild;
+    const reps=Math.max(1,Math.ceil((lane.clientWidth+w)/(w*gi.length)));
     let one=[];
     for(let r=0;r<reps;r++)one=one.concat(gi);
-    ls[k].innerHTML=cardsHTML(one,true)+cardsHTML(gi,false)+cardsHTML(one.slice(gi.length),true)+cardsHTML(one,true);
-    const L=ls[k].children[one.length].offsetLeft-ls[k].children[0].offsetLeft;
-    ls[k].scrollLeft=L;
-    lanes.push({el:ls[k],pos:L,L:L,dir:k%2?-1:1,mul:[1,.88,.94][k],hold:false,t:0});
+    track.innerHTML=cardsHTML(gi,false)+cardsHTML(one.slice(gi.length),true)+cardsHTML(one,true);
+    const ln={el:lane,track,L:w*one.length,dir:k%2?-1:1,mul:[1,.88,.94][k],hold:false,t:0,anim:null};
+    ln.anim=track.animate([{transform:"translate3d(0,0,0)"},{transform:"translate3d("+(-ln.L)+"px,0,0)"}],{duration:dur(ln),iterations:Infinity,easing:"linear",direction:k%2?"reverse":"normal"});
+    ln.anim.currentTime=[0,.33,.66][k]*dur(ln);
+    ln.anim.pause();
+    lanes.push(ln);
   });
-  last=0;raf=requestAnimationFrame(tick);
+  syncPlay();
 }
-function tick(t){
-  if(last){
-    const dt=Math.min(64,t-last)/1000;
-    for(const ln of lanes){
-      const e=ln.el;
-      if(Math.abs(e.scrollLeft-ln.pos)>2)ln.pos=e.scrollLeft;
-      if(!ln.hold&&vis&&!calm&&SPEED>0)ln.pos+=ln.dir*ln.mul*SPEED*dt;
-      if(ln.pos<ln.L*.5)ln.pos+=ln.L;else if(ln.pos>ln.L*1.5)ln.pos-=ln.L;
-      if(Math.abs(e.scrollLeft-ln.pos)>.5)e.scrollLeft=ln.pos;
-    }
-  }
-  last=t;raf=requestAnimationFrame(tick);
+/* 움직임은 브라우저 그래픽 처리 장치가 맡는 방식(transform 애니메이션)이라 페이지가 무거워도 덜 끊겨요 */
+const dur=ln=>Math.max(1,ln.L/Math.max(1,SPEED*ln.mul)*1000);
+const getPos=ln=>-((ln.anim.effect.getComputedTiming().progress)||0)*ln.L;
+function setPos(ln,x){
+  const p=(((-x)%ln.L)+ln.L)%ln.L/ln.L;
+  ln.anim.currentTime=Math.min(ln.dir>0?p:1-p,.99999)*dur(ln);
 }
+function retime(){
+  lanes.forEach(ln=>{const x=getPos(ln);ln.anim.effect.updateTiming({duration:dur(ln)});setPos(ln,x)});
+  syncPlay();
+}
+function syncPlay(){
+  lanes.forEach(ln=>{
+    const go=vis&&!calm&&SPEED>0&&!ln.hold&&!document.hidden;
+    if(go){if(ln.anim.playState!=="running")ln.anim.play()}
+    else if(ln.anim.playState==="running")ln.anim.pause();
+  });
+}
+document.addEventListener("visibilitychange",syncPlay);
 function setSel(c){
   if(sel&&sel!==c){["--rx","--ry","--gx","--gy"].forEach(p=>sel.style.removeProperty(p));sel.classList.remove("sel")}
   sel=c;
@@ -298,6 +307,7 @@ function setSel(c){
   if(lane)lane.classList.add("dim");
   $(".stage").classList.toggle("dim",!!c&&!lane);
   lanes.forEach(ln=>{ln.hold=!!c&&ln.el.contains(c)});
+  syncPlay();
 }
 const gridEl=$("#grid");
 gridEl.addEventListener("pointerover",e=>{
@@ -321,24 +331,40 @@ gridEl.addEventListener("pointermove",e=>{
   c.style.setProperty("--gx",(x*100).toFixed(0)+"%");
   c.style.setProperty("--gy",(y*100).toFixed(0)+"%");
 });
-gridEl.addEventListener("focusin",e=>{const c=e.target.closest&&e.target.closest(".card");if(c){clearTimeout(selT);setSel(c)}});
+gridEl.addEventListener("focusin",e=>{
+  const c=e.target.closest&&e.target.closest(".card");
+  if(!c)return;
+  clearTimeout(selT);setSel(c);
+  const ln=laneOf(c);
+  if(!ln)return;
+  const lr=ln.el.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  if(cr.left<lr.left)setPos(ln,getPos(ln)+(lr.left-cr.left)+20);
+  else if(cr.right>lr.right)setPos(ln,getPos(ln)-(cr.right-lr.right)-20);
+});
 gridEl.addEventListener("focusout",()=>{clearTimeout(selT);selT=setTimeout(()=>setSel(null),120)});
 const laneOf=el=>lanes.find(l=>l.el===el.closest(".lane"));
-gridEl.addEventListener("touchstart",e=>{const l=laneOf(e.target);if(l){l.hold=true;clearTimeout(l.t)}},{passive:true});
-gridEl.addEventListener("touchend",e=>{const l=laneOf(e.target);if(l){clearTimeout(l.t);l.t=setTimeout(()=>{l.hold=false},1200)}},{passive:true});
 gridEl.addEventListener("pointerdown",e=>{
-  if(e.pointerType!=="mouse"||e.button)return;
+  if(e.button)return;
   const l=laneOf(e.target);
   if(!l)return;
-  drag={el:l.el,x:e.clientX,s:l.el.scrollLeft};moved=false;
+  drag={ln:l,x:e.clientX,p0:getPos(l),id:e.pointerId,touch:e.pointerType==="touch"};moved=false;
+  l.hold=true;clearTimeout(l.t);syncPlay();
 });
 addEventListener("pointermove",e=>{
-  if(!drag)return;
+  if(!drag||e.pointerId!==drag.id)return;
   const dx=e.clientX-drag.x;
   if(Math.abs(dx)>5)moved=true;
-  if(moved)drag.el.scrollLeft=drag.s-dx;
+  if(moved)setPos(drag.ln,drag.p0+dx);
 });
-addEventListener("pointerup",()=>{drag=null});
+const endDrag=()=>{
+  if(!drag)return;
+  const l=drag.ln,touch=drag.touch;
+  drag=null;
+  if(touch){clearTimeout(l.t);l.t=setTimeout(()=>{l.hold=false;syncPlay()},1200)}
+  else if(!sel||!l.el.contains(sel)){l.hold=false;syncPlay()}
+};
+addEventListener("pointerup",endDrag);
+addEventListener("pointercancel",endDrag);
 gridEl.addEventListener("error",e=>{
   const im=e.target;
   if(!im||im.tagName!=="IMG")return;
@@ -359,7 +385,7 @@ gridEl.addEventListener("click",e=>{
   if(!c)return;
   openImg(+c.dataset.n);
 });
-new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(gridEl);
+new IntersectionObserver(es=>{vis=es[0].isIntersecting;syncPlay()}).observe(gridEl);
 let lastW=0,rz=0;
 new ResizeObserver(()=>{
   const w=gridEl.clientWidth;
