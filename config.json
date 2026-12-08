@@ -5,6 +5,23 @@
     "preset": "white",
     "priceStyle": "ladder"
   },
+  "about": {
+    "title": "작가 소개",
+    "name": "하픈8",
+    "lines": [
+      {
+        "text": "Adobe Photoshop",
+        "icon": "ps",
+        "level": 4
+      },
+      {
+        "text": "Adobe Premiere Pro",
+        "icon": "pr",
+        "level": 2
+      },
+      "썸네일, 간단한 영상/로고 작업"
+    ]
+  },
   "listTitle": "작업 목록",
   "listHint": "*썸네일 클릭 시 확대",
   "categoryLabels": {
